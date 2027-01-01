@@ -1,0 +1,31 @@
+# Virtual environment
+venv/
+.venv/
+
+# Secrets / environment variables
+.env
+.env.*
+!.env.example
+
+# Read-only dataset and photos (never commit)
+data/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Generated images, reports, and evaluation outputs
+process_images/
+generated_images/
+reports/
+*.pdf
+evaluation_results.csv
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

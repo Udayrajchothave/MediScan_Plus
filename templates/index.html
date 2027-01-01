@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a5c64">
+<title>MediScan Plus</title>
+<style>
+  /* =============== colours, size and themes =============== */
+  :root {
+    --teal:#0b7a85; --teal-d:#074f57; --teal-l:#e1f4f6; --accent:#18a999; --indigo:#3b5bdb;
+    --navy:#102542; --muted:#52647c; --bg:#edf5f7;
+    --card:rgba(255,255,255,.94); --line:#d0e0e6; --green:#16793b; --green-l:#e7f6ec;
+    --amber:#a85a00; --amber-l:#fff4e2; --red:#b3261e; --red-l:#fdeceb;
+    --grey:#526071; --grey-l:#f1f5f8; --radius:22px;
+    --shadow:0 10px 30px rgba(16,37,66,.07), 0 2px 8px rgba(16,37,66,.04);
+    --shadow-lg:0 16px 40px rgba(7,79,87,.12), 0 4px 12px rgba(16,37,66,.06);
+  }
+  body.hc { --navy:#000; --muted:#222; --line:#556; --teal:#00535b; --teal-d:#003b41; --bg:#fff; --card:#fff;
+            --green:#0b5a22; --amber:#7a3f00; --red:#8f1810; --grey:#333; background:#fff; }
+  body.hc .card { border-width:3px; box-shadow:none; }
+  html { font-size:18px; scroll-behavior:smooth; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; font-family:"Segoe UI",system-ui,-apple-system,Arial,"Nirmala UI","Noto Sans Devanagari",sans-serif;
+    line-height:1.52; color:var(--navy); min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 8% -5%, rgba(24,169,153,.20), transparent 62%),
+      radial-gradient(800px 460px at 92% 2%, rgba(59,91,219,.11), transparent 58%),
+      linear-gradient(180deg,#d7eef2 0%, var(--bg) 420px, #f6fafb 100%);
+  }
+  .skip { position:absolute; left:-999px; top:8px; background:#fff; padding:8px 14px; border-radius:10px; z-index:99; box-shadow:var(--shadow); }
+  .skip:focus { left:8px; }
+  :focus-visible { outline:3px solid #ffb703; outline-offset:2px; }
+
+  /* =============== header =============== */
+  .top {
+    position:relative; overflow:hidden; color:#fff;
+    background:linear-gradient(125deg,#064148 0%, #0b7a85 52%, #17a598 100%);
+    box-shadow:0 8px 28px rgba(6,65,72,.22);
+    border-bottom:1px solid rgba(255,255,255,.16);
+  }
+  .top::after {
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:1;
+    background:radial-gradient(600px 200px at 20% 0%, rgba(255,255,255,.18), transparent 70%);
+  }
+  .top-inner { position:relative; z-index:2; max-width:1240px; margin:0 auto; padding:1.15rem 1.3rem; display:flex; flex-wrap:wrap;
+               gap:.9rem 1.5rem; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; gap:.9rem; }
+  .brand svg { width:3.2rem; height:3.2rem; flex:none; filter:drop-shadow(0 6px 14px rgba(0,0,0,.28)); transition:transform .25s ease; }
+  .brand:hover svg { transform:rotate(-6deg) scale(1.04); }
+  .brand h1 { margin:0; font-size:1.78rem; font-weight:800; line-height:1.08; letter-spacing:-.02em; text-shadow:0 2px 8px rgba(0,0,0,.16); }
+  .brand p { margin:.18rem 0 0; font-size:.96rem; opacity:.93; letter-spacing:.01em; }
+  .tools { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; }
+  .seg { display:inline-flex; background:rgba(255,255,255,.16); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.22); border-radius:16px; padding:4px; gap:4px; }
+  .seg button { margin:0; width:auto; background:transparent; color:#fff; font-size:.92rem; font-weight:700; padding:.45rem .95rem;
+                border-radius:12px; border:0; cursor:pointer; min-height:2.5rem; transition:background .18s ease, color .18s ease, transform .12s ease; }
+  .seg button[aria-pressed="true"] { background:#fff; color:var(--teal-d); box-shadow:0 3px 10px rgba(0,0,0,.14); }
+  .seg button:hover { background:rgba(255,255,255,.25); } .seg button[aria-pressed="true"]:hover { background:#fff; }
+  #floaters { position:absolute; inset:0; z-index:1; pointer-events:none; }
+
+  /* =============== pills (decoration) =============== */
+  .capsule { display:inline-block; width:46px; height:18px; border-radius:9px; position:absolute;
+             background:linear-gradient(90deg,var(--c1) 50%,var(--c2) 50%); box-shadow:0 2px 6px rgba(0,0,0,.25); }
+  .tablet { display:inline-block; width:22px; height:22px; border-radius:50%; position:absolute; background:var(--c1);
+            box-shadow:inset 0 0 0 2px rgba(255,255,255,.6),0 2px 6px rgba(0,0,0,.2); }
+  .tablet::after { content:""; position:absolute; left:3px; right:3px; top:50%; height:2px; background:rgba(255,255,255,.7); }
+  #floaters .capsule, #floaters .tablet { opacity:.5; animation:drift var(--t) ease-in-out infinite alternate; }
+  @keyframes drift { from { transform:translate(0,0) rotate(var(--r)); } to { transform:translate(var(--dx),var(--dy)) rotate(calc(var(--r) + 120deg)); } }
+
+  /* =============== layout =============== */
+  main { max-width:1240px; margin:0 auto; padding:1.2rem 1.3rem; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:1.25rem; align-items:start; }
+  @media (max-width:920px) { main { grid-template-columns:1fr; } }
+  .card {
+    background:var(--card); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(208,224,230,.95); border-radius:var(--radius); padding:1.35rem;
+    box-shadow:var(--shadow); transition:box-shadow .22s ease, transform .22s ease;
+  }
+  .card:hover { box-shadow:var(--shadow-lg); }
+  .card-title { display:flex; align-items:center; gap:.75rem; margin:0 0 1.05rem; font-size:1.35rem; font-weight:800; letter-spacing:-.01em; color:var(--navy); }
+  .num { width:2.1rem; height:2.1rem; border-radius:12px; background:linear-gradient(135deg,var(--teal),var(--accent)); color:#fff; display:grid; place-items:center; font-size:1rem; font-weight:800; flex:none; box-shadow:0 4px 12px rgba(11,122,133,.28); }
+  h3 { font-size:1.08rem; font-weight:700; margin:0 0 .5rem; color:var(--teal-d); }
+
+  /* =============== buttons =============== */
+  button { font-family:inherit; font-size:1.06rem; font-weight:700; padding:.8rem 1.2rem; border:0; border-radius:14px;
+           background:linear-gradient(135deg,var(--teal) 0%, #0f9396 100%);
+           color:#fff; cursor:pointer; width:100%; min-height:3.2rem;
+           box-shadow:0 4px 14px rgba(11,122,133,.22);
+           transition:transform .12s ease, background .2s ease, box-shadow .2s ease, filter .18s ease; }
+  button:hover { filter:brightness(1.03); transform:translateY(-1px); box-shadow:0 8px 20px rgba(11,122,133,.30); }
+  button:active { transform:translateY(0) scale(.985); }
+  button.ghost { background:#fff; color:var(--teal-d); border:2px solid var(--teal); box-shadow:0 2px 6px rgba(16,37,66,.04); }
+  button.ghost:hover { background:var(--teal-l); box-shadow:0 4px 12px rgba(11,122,133,.14); }
+  button:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; transform:none; filter:none; }
+  .btn-row { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-top:.85rem; }
+  .btn-row button { display:flex; align-items:center; justify-content:center; gap:.5rem; }
+  #scanBtn { margin-top:.85rem; font-size:1.2rem; min-height:3.65rem; letter-spacing:.01em; }
+  #scanBtn.ready { animation:ready 1.8s ease-in-out infinite; }
+  @keyframes ready { 0%,100% { box-shadow:0 4px 14px rgba(11,122,133,.30), 0 0 0 0 rgba(24,169,153,.45); } 50% { box-shadow:0 6px 20px rgba(11,122,133,.38), 0 0 0 10px rgba(24,169,153,0); } }
+  svg.ic { width:1.3em; height:1.3em; flex:none; }
+
+  /* =============== scanner =============== */
+  .viewport { position:relative; display:flex; align-items:center; justify-content:center; text-align:center; aspect-ratio:4/3; border-radius:20px;
+              overflow:hidden; cursor:pointer; border:2px dashed rgba(11,122,133,.55);
+              background:
+                radial-gradient(circle at 50% 45%, rgba(255,255,255,.9), rgba(225,244,246,.55)),
+                repeating-linear-gradient(45deg,#f4fafb,#f4fafb 12px,#eaf5f7 12px,#eaf5f7 24px);
+              transition:border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+  .viewport:hover { border-color:var(--teal); box-shadow:inset 0 0 0 3px rgba(11,122,133,.08); }
+  .viewport img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#0b1b2e; display:none; }
+  .hint { position:relative; z-index:2; padding:1.05rem 1.45rem; font-weight:700; color:var(--teal-d);
+          background:rgba(255,255,255,.92); border:1px solid rgba(208,224,230,.9); box-shadow:0 8px 20px rgba(16,37,66,.08);
+          border-radius:16px; max-width:82%; backdrop-filter:blur(6px); }
+  .corner { position:absolute; width:2.1rem; height:2.1rem; border:5px solid var(--teal); z-index:3; pointer-events:none; }
+  .corner.tl { top:10px; left:10px; border-right:0; border-bottom:0; border-top-left-radius:12px; }
+  .corner.tr { top:10px; right:10px; border-left:0; border-bottom:0; border-top-right-radius:12px; }
+  .corner.bl { bottom:10px; left:10px; border-right:0; border-top:0; border-bottom-left-radius:12px; }
+  .corner.br { bottom:10px; right:10px; border-left:0; border-top:0; border-bottom-right-radius:12px; }
+  .scanline { position:absolute; left:0; right:0; height:5px; z-index:4; display:none; background:linear-gradient(90deg,transparent,#34e0a1,transparent); box-shadow:0 0 18px 6px rgba(52,224,161,.75); }
+  .viewport.has-photo img { display:block; } .viewport.has-photo .hint, .viewport.has-photo .idle { display:none; }
+  .viewport.scanning { border-style:solid; animation:glow 1.4s ease-in-out infinite alternate; }
+  .viewport.scanning .scanline { display:block; animation:sweep 1.8s ease-in-out infinite alternate; }
+  .viewport.scanning img { filter:brightness(.8) saturate(1.2); }
+  @keyframes sweep { from { top:4%; } to { top:94%; } }
+  @keyframes glow { from { box-shadow:0 0 0 0 rgba(14,124,134,0); } to { box-shadow:0 0 0 8px rgba(14,124,134,.25); } }
+  .idle { position:absolute; inset:0; }
+  .idle .capsule, .idle .tablet { animation:bob 2.6s ease-in-out infinite alternate; }
+  @keyframes bob { from { transform:translateY(-6px) rotate(var(--r)); } to { transform:translateY(8px) rotate(calc(var(--r) + 25deg)); } }
+
+  ol.steps { list-style:none; margin:1rem 0 0; padding:0; display:none; border-top:1px solid var(--line); padding-top:.7rem; }
+  ol.steps.show { display:block; }
+  ol.steps li { display:flex; align-items:center; gap:.8rem; padding:.3rem 0; color:var(--muted); }
+  ol.steps .mark { width:1.6rem; height:1.6rem; border-radius:50%; border:3px solid var(--line); flex:none; display:grid; place-items:center; font-size:.9rem; color:#fff; }
+  ol.steps li.active { color:var(--navy); font-weight:600; }
+  ol.steps li.active .mark { border-color:var(--teal); border-top-color:transparent; animation:spin .8s linear infinite; }
+  ol.steps li.done { color:var(--green); }
+  ol.steps li.done .mark { background:var(--green); border-color:var(--green); }
+  ol.steps li.done .mark::after { content:"\2713"; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .status { color:var(--red); font-weight:600; margin:.6rem 0 0; }
+
+  /* =============== result =============== */
+  .empty, .wait { text-align:center; padding:2rem .5rem; color:var(--muted); }
+  .orbit { position:relative; width:150px; height:150px; margin:0 auto 1rem; }
+  .orbit .ring { position:absolute; inset:0; border:3px dashed var(--line); border-radius:50%; }
+  .orbit .spinner { position:absolute; inset:0; animation:spin 6s linear infinite; }
+  .orbit .capsule, .orbit .tablet { position:absolute; }
+  .orbit .p1 { top:-9px; left:52px; } .orbit .p2 { bottom:-4px; left:18px; } .orbit .p3 { top:60px; right:-14px; }
+  .orbit .center { position:absolute; inset:50px; border-radius:50%; background:var(--teal); box-shadow:0 0 0 8px rgba(14,124,134,.15); animation:beat 1.6s ease-in-out infinite; }
+  @keyframes beat { 50% { transform:scale(1.15); } }
+  .wait .orbit .spinner { animation-duration:1.8s; }
+
+  .reveal { opacity:0; transform:translateY(14px); animation:rise .5s ease forwards; }
+  @keyframes rise { to { opacity:1; transform:none; } }
+
+  .med-head {
+    display:flex; gap:1rem; align-items:center; padding:1.15rem 1.2rem; border-radius:18px; color:#fff;
+    background:linear-gradient(125deg,#064b52 0%, #0b7a85 55%, #17a598 100%);
+    box-shadow:0 10px 24px rgba(7,79,87,.22);
+  }
+  .med-icon { width:3.6rem; height:3.6rem; flex:none; border-radius:16px; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.28); display:grid; place-items:center; }
+  .med-icon .capsule { position:relative; animation:wiggle 2.5s ease-in-out infinite; }
+  @keyframes wiggle { 0%,100% { transform:rotate(-14deg); } 50% { transform:rotate(14deg); } }
+  .med-head h2 { margin:0; font-size:1.55rem; font-weight:800; letter-spacing:-.015em; line-height:1.18; word-break:break-word; }
+  .chip { display:inline-block; margin-top:.4rem; padding:.22rem .75rem; border-radius:999px; font-size:.82rem; font-weight:700; background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.25); }
+
+  .facts { display:grid; gap:.55rem; margin:1rem 0; }
+  .fact { display:flex; align-items:center; flex-wrap:wrap; gap:.25rem .65rem; padding:.62rem .9rem; background:linear-gradient(90deg,#f2f7f9,#f7fafb); border:1px solid #e1ecf0; border-radius:14px; }
+  .fact .k { color:var(--muted); font-weight:700; font-size:.92rem; min-width:8rem; } .fact .v { font-weight:700; color:var(--navy); }
+
+  .panel { border:1px solid var(--line); border-radius:18px; padding:1.05rem 1.15rem; margin:.85rem 0; background:#fff; box-shadow:0 3px 12px rgba(16,37,66,.035); }
+  .panel.llm-card {
+    background:linear-gradient(155deg,#f3fbfb 0%, #f4f7ff 100%);
+    border:1.5px solid rgba(11,122,133,.32);
+    box-shadow:0 8px 24px rgba(59,91,219,.07);
+  }
+  .llm-badge { display:inline-flex; align-items:center; gap:.3rem; padding:.15rem .6rem; border-radius:999px; font-size:.74rem; font-weight:800; letter-spacing:.03em; background:linear-gradient(135deg,var(--teal),var(--indigo)); color:#fff; margin-left:.45rem; text-transform:uppercase; }
+  .llm-btn-row { display:grid; grid-template-columns:1fr auto; gap:.6rem; align-items:stretch; }
+  @media (max-width:560px) { .llm-btn-row { grid-template-columns:1fr; } }
+  .llm-btn-row .read-ai-btn { width:auto; white-space:nowrap; padding:.65rem 1rem; font-size:.95rem; }
+  .llm-output { white-space:pre-wrap; word-break:break-word; background:#fff; border:1px solid #d5e4ea; border-left:4px solid var(--teal); border-radius:14px; padding:.95rem 1.1rem; margin-top:.75rem; font-size:.97rem; line-height:1.65; box-shadow:inset 0 1px 3px rgba(16,37,66,.03); }
+
+  /* Speaking equalizer animation */
+  .eq { display:inline-flex; align-items:flex-end; gap:2.5px; height:14px; margin-right:6px; vertical-align:middle; }
+  .eq i { display:block; width:3px; height:5px; border-radius:2px; background:currentColor; animation:eqWave .75s ease-in-out infinite alternate; }
+  .eq i:nth-child(2) { animation-delay:.2s; height:12px; }
+  .eq i:nth-child(3) { animation-delay:.4s; height:7px; }
+  @keyframes eqWave { from { transform:scaleY(.35); } to { transform:scaleY(1); } }
+  button.speaking { background:linear-gradient(135deg,#0f9396,#3b5bdb); color:#fff; border-color:transparent; }
+
+  .urgent-top { max-width:1240px; margin:.95rem auto 0; padding:0 1.3rem; display:none; }
+  .opt-wrap { max-width:1240px; margin:0 auto; padding:0 1.3rem; }
+  details.opt-card { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--teal); border-radius:var(--radius); padding:.95rem 1.25rem; box-shadow:var(--shadow); margin-top:0; }
+  .opt-field input:focus, .opt-field textarea:focus, #symptoms:focus, .comp-tools input[type="search"]:focus {
+    outline:none; border-color:var(--teal); box-shadow:0 0 0 4px rgba(11,122,133,.14);
+  }
+  .symptoms { max-width:1240px; margin:0 auto 1.2rem; }
+  .wrap { padding:0 1.3rem; }
+
+  .meter { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; margin:.4rem 0 .8rem; }
+  .bars { display:inline-flex; gap:4px; } .bars i { width:2.2rem; height:.7rem; border-radius:4px; background:var(--line); }
+  .bars.high i, .bars.medium i:nth-child(-n+2), .bars.low i:nth-child(1) { background:var(--c); }
+  .bars.high { --c:var(--green); } .bars.medium { --c:var(--amber); } .bars.low { --c:var(--red); }
+  .bars i { transform-origin:left; animation:fill .6s ease both; } .bars i:nth-child(2) { animation-delay:.12s; } .bars i:nth-child(3) { animation-delay:.24s; }
+  @keyframes fill { from { transform:scaleX(0); } }
+  .conf-high { color:var(--green); font-weight:700; } .conf-medium, .conf-low { color:var(--amber); font-weight:700; }
+
+  .banner { display:flex; align-items:center; gap:1rem; padding:.9rem 1rem; border-radius:16px; margin:.8rem 0; border:2px solid var(--c); background:var(--bg-c); }
+  .banner .big { width:3rem; height:3rem; border-radius:50%; flex:none; background:var(--c); color:#fff; display:grid; place-items:center; font-size:1.5rem; font-weight:800; animation:pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes pop { from { transform:scale(0); } }
+  .banner .t { font-size:.9rem; color:var(--muted); font-weight:600; } .banner .s { font-size:1.15rem; font-weight:700; color:var(--c); }
+  .banner .d { font-size:1rem; color:var(--navy); font-weight:600; }
+  .banner.valid { --c:var(--green); --bg-c:var(--green-l); } .banner.expiring_soon { --c:var(--amber); --bg-c:var(--amber-l); }
+  .banner.expired { --c:var(--red); --bg-c:var(--red-l); } .banner.unknown { --c:var(--grey); --bg-c:var(--grey-l); }
+
+  .panel { border:1px solid var(--line); border-radius:16px; padding:1rem; margin:.8rem 0; background:#fff; }
+  .panel h3 { display:flex; align-items:center; gap:.5rem; }
+  .panel ul { list-style:none; margin:0; padding:0; }
+  .panel li { position:relative; padding:.25rem 0 .25rem 1.7rem; }
+  .panel li::before { content:"\2713"; position:absolute; left:0; top:.25rem; width:1.2rem; height:1.2rem; border-radius:50%; background:var(--teal-l); color:var(--teal-d); font-size:.8rem; font-weight:800; display:grid; place-items:center; }
+  .panel.side li::before { content:"!"; background:var(--amber-l); color:var(--amber); }
+  .panel.locked { background:var(--grey-l); border-style:dashed; }
+  details > summary { cursor:pointer; font-weight:700; color:var(--teal-d); padding:.2rem 0; }
+  .note { font-size:.9rem; color:var(--muted); margin:.4rem 0; }
+  .warn { border-left:6px solid var(--amber); background:var(--amber-l); padding:.7rem .9rem; border-radius:10px; margin:.8rem 0; }
+  .danger { display:flex; gap:.7rem; align-items:flex-start; border-left:6px solid var(--red); background:var(--red-l); padding:.8rem .9rem; border-radius:10px; margin:.8rem 0; }
+  .guess-list { display:flex; flex-wrap:wrap; gap:.5rem; margin:.4rem 0; }
+  .guess { padding:.35rem .8rem; border-radius:999px; background:var(--grey-l); border:1px solid var(--line); font-weight:600; font-size:.95rem; }
+  .guess b { color:var(--teal-d); }
+  .actions { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin-top:1rem; }
+  .actions .wide { grid-column:1 / -1; }
+
+  /* urgent banner (always shown BEFORE everything else) */
+  .urgent-top { max-width:1240px; margin:.95rem auto 0; padding:0 1.3rem; display:none; }
+  .urgent-top.show { display:block; }
+  .urgent-card { background:#fdeceb; border:3px solid var(--red); border-radius:16px; padding:1rem 1.2rem; color:#6b110d; box-shadow:0 6px 20px rgba(179,38,30,.18); }
+  .urgent-card h2 { margin:0 0 .25rem; font-size:1.25rem; color:var(--red); }
+  .urgent-card .urgent-cats { font-weight:700; margin-bottom:.3rem; }
+
+  /* optional details accordion */
+  .opt-wrap { max-width:1240px; margin:0 auto; padding:0 1.3rem; }
+  details.opt-card { background:var(--card); border:1px solid var(--line); border-left:5px solid var(--teal); border-radius:var(--radius); padding:.95rem 1.25rem; box-shadow:var(--shadow); margin-top:0; }
+  details.opt-card > summary { list-style:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.6rem; cursor:pointer; font-size:1.1rem; font-weight:700; color:var(--teal-d); }
+  details.opt-card > summary::-webkit-details-marker { display:none; }
+  .opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; margin-top:.9rem; }
+  @media (max-width:720px) { .opt-grid { grid-template-columns:1fr; } }
+  .opt-grid .full { grid-column:1 / -1; }
+  .opt-field label { display:block; font-size:.92rem; font-weight:600; color:var(--navy); margin-bottom:.25rem; }
+  .opt-field input, .opt-field textarea { width:100%; font-size:.98rem; padding:.55rem .75rem; border:2px solid var(--line); border-radius:12px; font-family:inherit; color:var(--navy); background:#fff; }
+  .opt-field textarea { min-height:4rem; }
+  .opt-btns { display:flex; flex-wrap:wrap; gap:.7rem; margin-top:.9rem; }
+  .opt-btns button { width:auto; flex:1 1 200px; }
+  .opt-status { font-size:.9rem; color:var(--green); font-weight:600; margin-top:.5rem; }
+
+  /* same-composition, badges, exact reminder, LLM box */
+  .comp-table-wrap { overflow-x:auto; margin-top:.5rem; }
+  table.comp-table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  table.comp-table th, table.comp-table td { border:1px solid var(--line); padding:.4rem .55rem; text-align:left; vertical-align:top; }
+  table.comp-table th { background:var(--teal-l); color:var(--teal-d); }
+  .disc-tag { display:inline-block; margin-left:.35rem; padding:.1rem .4rem; border-radius:6px; background:var(--red-l); color:var(--red); font-size:.75rem; font-weight:700; }
+  .status-badge { display:inline-block; padding:.28rem .85rem; border-radius:999px; font-weight:700; font-size:1rem; }
+  .status-badge.listed { background:var(--green-l); color:var(--green); border:2px solid var(--green); }
+  .status-badge.not-listed { background:var(--grey-l); color:var(--grey); border:2px solid #94a3b8; }
+  pre.exact-reminder { font-family:inherit; white-space:pre-wrap; word-break:break-word; background:var(--teal-l); border:1px solid var(--teal); border-radius:10px; padding:.7rem .9rem; margin:.35rem 0; }
+  .disclosure { background:var(--grey-l); border:1px solid var(--line); border-radius:10px; padding:.6rem .8rem; font-size:.85rem; color:var(--muted); margin:.5rem 0; }
+  .disclosure b { color:var(--navy); }
+  .llm-output { white-space:pre-wrap; word-break:break-word; background:#fff; border:1px solid #d5e4ea; border-left:4px solid var(--teal); border-radius:14px; padding:.95rem 1.1rem; margin-top:.75rem; font-size:.97rem; line-height:1.65; }
+
+  /* =============== enhanced interactivity =============== */
+  .viewport.dragover { border-color:#34e0a1; border-style:solid; transform:scale(1.015); box-shadow:0 0 0 8px rgba(52,224,161,.25); }
+  .file-chip { display:none; align-items:center; justify-content:space-between; gap:.6rem; margin-top:.65rem; padding:.45rem .8rem; border-radius:12px; background:var(--teal-l); border:1px solid var(--line); font-size:.86rem; color:var(--teal-d); font-weight:600; }
+  .file-chip.show { display:flex; }
+  .file-chip .meta { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .file-chip button { width:auto; min-height:2rem; padding:.2rem .65rem; font-size:.82rem; border-radius:8px; background:#fff; color:var(--red); border:1px solid var(--red); flex:none; }
+  .file-chip button:hover { background:var(--red-l); box-shadow:none; }
+
+  .urgent-top.show .urgent-card { animation:urgentPulse 2.2s ease-in-out infinite; }
+  @keyframes urgentPulse { 0%,100% { box-shadow:0 6px 20px rgba(179,38,30,.18); } 50% { box-shadow:0 6px 28px rgba(179,38,30,.38); } }
+
+  .opt-badge { display:inline-flex; align-items:center; gap:.3rem; padding:.18rem .65rem; border-radius:999px; font-size:.78rem; font-weight:700; background:var(--grey-l); color:var(--muted); border:1px solid var(--line); }
+  .opt-badge.filled { background:var(--teal-l); color:var(--teal-d); border-color:var(--teal); }
+  .opt-badge.skipped { background:var(--green-l); color:var(--green); border-color:var(--green); }
+  .opt-summary-right { display:inline-flex; align-items:center; gap:.5rem; }
+  .opt-chevron { display:inline-block; transition:transform .2s ease; }
+  details.opt-card[open] .opt-chevron { transform:rotate(180deg); }
+  .char-count { text-align:right; font-size:.76rem; color:var(--muted); margin-top:.2rem; }
+
+  .result-tabs { display:flex; flex-wrap:wrap; gap:.45rem; margin:.2rem 0 .85rem; padding:.3rem; background:var(--grey-l); border-radius:14px; border:1px solid var(--line); }
+  .result-tabs button { width:auto; flex:1 1 auto; min-height:2.4rem; padding:.35rem .7rem; font-size:.86rem; border-radius:10px; background:transparent; color:var(--muted); border:0; font-weight:700; }
+  .result-tabs button:hover { background:#fff; color:var(--teal-d); box-shadow:none; }
+  .result-tabs button.active { background:var(--teal); color:#fff; box-shadow:0 2px 8px rgba(14,124,134,.25); }
+
+  .comp-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin:.5rem 0; }
+  .comp-tools input[type="search"] { flex:1 1 180px; font-size:.9rem; padding:.45rem .7rem; border:2px solid var(--line); border-radius:10px; font-family:inherit; color:var(--navy); }
+  .comp-tools label { display:inline-flex; align-items:center; gap:.35rem; font-size:.84rem; color:var(--muted); font-weight:600; cursor:pointer; }
+  .comp-empty-filter { padding:.6rem; text-align:center; color:var(--muted); font-size:.88rem; }
+
+  .mini-copy { width:auto; min-height:2rem; padding:.22rem .65rem; font-size:.8rem; border-radius:8px; margin-left:auto; }
+  .panel-head { display:flex; align-items:center; gap:.5rem; margin-bottom:.45rem; }
+  .panel-head h3 { margin:0; }
+
+  .toast { position:fixed; bottom:1.25rem; left:50%; transform:translateX(-50%) translateY(20px); background:var(--navy); color:#fff; padding:.6rem 1.15rem; border-radius:999px; font-size:.9rem; font-weight:600; box-shadow:0 8px 24px rgba(19,41,75,.28); opacity:0; pointer-events:none; transition:opacity .22s ease, transform .22s ease; z-index:999; max-width:90vw; text-align:center; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .sym-hint { font-size:.78rem; color:var(--muted); margin-top:.35rem; }
+
+  /* pills that fall when a result arrives */
+  .rain { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:50; }
+  .rain .capsule, .rain .tablet { top:-30px; animation:fall var(--t) ease-in forwards; }
+  @keyframes fall { to { transform:translateY(105vh) rotate(var(--spin)); opacity:.9; } }
+
+  /* =============== symptoms + footer =============== */
+  .symptoms { max-width:1200px; margin:0 auto 1.1rem; }
+  .wrap { padding:0 1.1rem; }
+  .symptoms .grid { display:grid; grid-template-columns:1.3fr 1fr; gap:1rem; align-items:start; }
+  @media (max-width:920px) { .symptoms .grid { grid-template-columns:1fr; } }
+  textarea { width:100%; min-height:6rem; font-size:1.05rem; padding:.8rem; border:2px solid var(--line); border-radius:14px; font-family:inherit; color:var(--navy); }
+  #symptomAnswer { display:none; margin:0; flex-direction:column; gap:.65rem; }
+  .sym-checklist { background:#fff; border:1px solid var(--line); border-radius:12px; padding:.75rem .95rem; color:var(--navy); }
+  .sym-checklist h4 { margin:0 0 .4rem; font-size:.96rem; color:var(--teal-d); }
+  .sym-checklist ul { list-style:none; margin:0; padding:0; }
+  .sym-checklist li { position:relative; padding:.22rem 0 .22rem 1.45rem; font-size:.9rem; line-height:1.45; }
+  .sym-checklist li::before { content:"?"; position:absolute; left:0; top:.24rem; width:1.08rem; height:1.08rem; border-radius:50%; background:var(--teal-l); color:var(--teal-d); font-size:.75rem; font-weight:800; display:grid; place-items:center; }
+  footer { max-width:1200px; margin:0 auto; padding:0 1.1rem 2rem; color:var(--muted); font-size:.9rem; text-align:center; }
+
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } .reveal { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-x="skip">Skip to content</a>
+
+<header class="top">
+  <div id="floaters" aria-hidden="true"></div>
+  <div class="top-inner">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="#fff"/>
+        <g transform="rotate(-35 32 32)"><rect x="12" y="23" width="40" height="18" rx="9" fill="#0e7c86"/><rect x="32" y="23" width="20" height="18" rx="9" fill="#ff6b6b"/><rect x="32" y="23" width="8" height="18" fill="#ff6b6b"/></g>
+        <path d="M20 14h10M14 20v10M50 44h-10M44 50v-10" stroke="#0e7c86" stroke-width="3" stroke-linecap="round" fill="none"/>
+      </svg>
+      <div><h1>MediScan Plus</h1><p data-i18n="app_subtitle">Understand your medicine</p></div>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Language" id="langSeg">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button>
+        <button type="button" data-lang="mr" aria-pressed="false">मराठी</button>
+      </div>
+      <div class="seg" role="group" aria-label="Display">
+        <button type="button" id="smaller" aria-label="Smaller text" data-x-aria="smaller">A&minus;</button>
+        <button type="button" id="bigger" aria-label="Larger text" data-x-aria="bigger">A+</button>
+        <button type="button" id="contrast" aria-pressed="false" aria-label="High contrast" data-x-aria="contrast">&#9680;</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="globalUrgent" class="urgent-top" role="alert" aria-live="assertive">
+  <div class="urgent-card">
+    <h2>&#9888; <span id="urgentTitle" data-i18n="urgent_warning_title">URGENT MEDICAL WARNING</span></h2>
+    <div id="urgentCats" class="urgent-cats"></div>
+    <div id="urgentMsg"></div>
+  </div>
+</div>
+
+<div class="opt-wrap" style="margin-top:.9rem">
+  <details class="opt-card" id="optionalBox">
+    <summary>
+      <span data-i18n="opt_section_title">Optional details for a doctor (you can skip all)</span>
+      <span class="opt-summary-right">
+        <span id="optBadge" class="opt-badge">Optional</span>
+        <span class="opt-chevron" style="font-size:.88rem;color:var(--muted);font-weight:600">&#9662;</span>
+      </span>
+    </summary>
+    <div class="opt-grid">
+      <div class="opt-field">
+        <label for="optProblem" data-i18n="opt_problem">Problem / concern</label>
+        <input id="optProblem" type="text" data-i18n-placeholder="opt_problem_ph" placeholder="e.g. fever, acidity, cough">
+      </div>
+      <div class="opt-field">
+        <label for="optDuration" data-i18n="opt_duration">Duration</label>
+        <input id="optDuration" type="text" data-i18n-placeholder="opt_duration_ph" placeholder="e.g. 2 days">
+      </div>
+      <div class="opt-field">
+        <label for="optAge" data-i18n="opt_age">Age</label>
+        <input id="optAge" type="text" data-i18n-placeholder="opt_age_ph" placeholder="e.g. 34">
+      </div>
+      <div class="opt-field">
+        <label for="optAllergies" data-i18n="opt_allergies">Allergies</label>
+        <input id="optAllergies" type="text" data-i18n-placeholder="opt_allergies_ph" placeholder="e.g. penicillin, none known">
+      </div>
+      <div class="opt-field full">
+        <label for="optOtherMeds" data-i18n="opt_other_medicines">Other medicines</label>
+        <input id="optOtherMeds" type="text" data-i18n-placeholder="opt_other_medicines_ph" placeholder="e.g. blood pressure tablet">
+      </div>
+      <div class="opt-field full">
+        <label for="optReminder" data-i18n="opt_dose_reminder">Dose reminder (copied exactly from your prescription or label)</label>
+        <textarea id="optReminder" maxlength="500" data-i18n-placeholder="opt_dose_reminder_ph" placeholder="Type exactly what your doctor wrote (repeated unchanged)"></textarea>
+        <div id="remCount" class="char-count">0 / 500</div>
+      </div>
+    </div>
+    <div class="opt-btns">
+      <button type="button" id="applyOptBtn" data-i18n="opt_apply_btn">Update summary &amp; report</button>
+      <button type="button" class="ghost" id="skipOptBtn" data-i18n="opt_skip_btn">Skip optional details</button>
+    </div>
+    <div id="optStatus" class="opt-status" aria-live="polite"></div>
+  </details>
+</div>
+
+<main id="main">
+  <!-- ============ LEFT: scanner ============ -->
+  <section class="card" aria-labelledby="scannerTitle">
+    <h2 class="card-title" id="scannerTitle"><span class="num">1</span><span data-i18n="scanner_title">Scanner</span></h2>
+
+    <label class="viewport" id="viewport" for="photoGallery" tabindex="0">
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <span class="idle" id="idle" aria-hidden="true"></span>
+      <span class="hint" data-i18n="drop_hint">Tap here to take or choose a photo of your medicine strip</span>
+      <img id="preview" alt="">
+      <span class="scanline"></span>
+    </label>
+    <input type="file" id="photoGallery" accept="image/*" hidden>
+    <input type="file" id="photoCamera" accept="image/*" capture="environment" hidden>
+    <div id="fileChip" class="file-chip">
+      <span id="fileMeta" class="meta"></span>
+      <button type="button" id="clearFileBtn" data-x="clear_photo">Clear</button>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="ghost" id="cameraBtn">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span data-x="take_photo">Take photo</span>
+      </button>
+      <button type="button" class="ghost" id="galleryBtn">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>
+        <span data-x="choose_photo">Choose from gallery</span>
+      </button>
+    </div>
+
+    <button type="button" id="scanBtn" disabled data-i18n="scan_button">Scan medicine</button>
+
+    <ol class="steps" id="steps" aria-live="polite">
+      <li><span class="mark"></span><span data-i18n="step_1">Cleaning the photo</span></li>
+      <li><span class="mark"></span><span data-i18n="step_2">Reading the text</span></li>
+      <li><span class="mark"></span><span data-i18n="step_3">Matching the medicine</span></li>
+      <li><span class="mark"></span><span data-i18n="step_4">Checking the expiry date</span></li>
+      <li><span class="mark"></span><span data-i18n="step_5">Preparing the information</span></li>
+    </ol>
+    <p id="status" class="status" role="alert"></p>
+  </section>
+
+  <!-- ============ RIGHT: result ============ -->
+  <section class="card" aria-labelledby="resultTitle">
+    <h2 class="card-title" id="resultTitle"><span class="num">2</span><span data-i18n="result_title">Result</span></h2>
+    <div id="result" aria-live="polite"></div>
+  </section>
+</main>
+
+<div class="wrap">
+  <section class="card symptoms" aria-labelledby="symTitle">
+    <h2 class="card-title" id="symTitle"><span class="num">?</span><span data-i18n="symptom_title">Not feeling well?</span></h2>
+    <div class="grid">
+      <div>
+        <textarea id="symptoms" data-i18n-placeholder="symptom_placeholder" placeholder="Type your symptoms here" aria-labelledby="symTitle"></textarea>
+        <button type="button" id="symBtn" class="ghost" style="margin-top:.7rem" data-i18n="symptom_button">Get safety advice</button>
+        <div class="sym-hint" data-x="sym_live_hint">Urgent warning signs are checked automatically while you type. Press Ctrl+Enter to submit.</div>
+      </div>
+      <div id="symptomAnswer" class="danger" role="status"></div>
+    </div>
+  </section>
+</div>
+<footer data-i18n="always_consult">Always consult your doctor or pharmacist before taking any medicine.</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ======================= helpers ======================= */
+const $ = id => document.getElementById(id);
+let L = {};                   // all texts in the chosen language (from the server + a few extra ones below)
+let lang = "en";
+let current = null;           // last scan result (+ confirmation, report & llm state)
+let selectedFile = null;
+let timer = null;
+let optionalSkipped = false;
+let activeTab = "all";        // all | uses | comp | report
+let compQuery = "";
+let hideDiscontinued = false;
+let urgentTimer = null;
+let toastTimer = null;
+let isSpeaking = false;
+const speechLang = { en: "en-IN", hi: "hi-IN", mr: "mr-IN" };
+
+function getOptionalValues() {
+  if (optionalSkipped) {
+    return { problem: "", duration: "", age: "", allergies: "", other_medicines: "", dose_reminder: "" };
+  }
+  return {
+    problem: $("optProblem").value || "",
+    duration: $("optDuration").value || "",
+    age: $("optAge").value || "",
+    allergies: $("optAllergies").value || "",
+    other_medicines: $("optOtherMeds").value || "",
+    dose_reminder: $("optReminder").value || ""
+  };
+}
+
+function showUrgentBanner(urgent, scrollToIt) {
+  const box = $("globalUrgent");
+  if (urgent && urgent.is_urgent) {
+    const wasHidden = !box.classList.contains("show");
+    $("urgentTitle").textContent = L.urgent_warning_title || "URGENT MEDICAL WARNING";
+    $("urgentCats").textContent = (urgent.labels || []).join(" • ");
+    $("urgentMsg").textContent = urgent.message || L.urgent_warning_message || "";
+    box.classList.add("show");
+    if (scrollToIt && wasHidden) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } else {
+    box.classList.remove("show");
+  }
+}
+
+function showToast(msg) {
+  const t = $("toast");
+  if (!t || !msg) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+async function copyText(text, okMsg) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.left = "-999px";
+      document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    showToast(okMsg || L.copied);
+  } catch (e) { showToast(L.copy_failed || "Could not copy"); }
+}
+
+function updateOptionalBadge() {
+  const badge = $("optBadge");
+  if (!badge) return;
+  const ids = ["optProblem", "optDuration", "optAge", "optAllergies", "optOtherMeds", "optReminder"];
+  const count = ids.filter(id => ($(id).value || "").trim().length > 0).length;
+  badge.className = "opt-badge";
+  if (optionalSkipped) {
+    badge.classList.add("skipped");
+    badge.textContent = L.badge_skipped || "Skipped";
+  } else if (count > 0) {
+    badge.classList.add("filled");
+    badge.textContent = (L.badge_filled || "{n} filled").replace("{n}", String(count));
+  } else {
+    badge.textContent = L.badge_optional || "Optional";
+  }
+  const rem = $("optReminder").value || "";
+  $("remCount").textContent = rem.length + " / 500";
+}
+
+function scheduleUrgentCheck(text) {
+  clearTimeout(urgentTimer);
+  urgentTimer = setTimeout(async () => {
+    const trimmed = (text || "").trim();
+    if (!trimmed) { showUrgentBanner(null); return; }
+    try {
+      const res = await fetch("/api/symptoms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: trimmed, lang }) });
+      const data = await res.json();
+      showUrgentBanner(data.urgent, true);
+    } catch (e) { /* keep silent on background check */ }
+  }, 420);
+}
+
+// a few page-only texts (the server texts are in texts.py)
+const EXTRA = {
+  en: {
+    take_photo: "Take photo", choose_photo: "Choose from gallery", skip: "Skip to content",
+    smaller: "Smaller text", bigger: "Larger text", contrast: "High contrast",
+    clear_photo: "Clear", copy_btn: "Copy", copied: "Copied!", copy_failed: "Could not copy",
+    tab_all: "All", tab_uses: "Uses & Safety", tab_comp: "Alternatives", tab_report: "Report & PDF",
+    comp_search_ph: "Filter by brand or manufacturer...", hide_disc: "Hide discontinued",
+    comp_no_filter_match: "No alternatives match your filter.",
+    badge_optional: "Optional", badge_skipped: "Skipped", badge_filled: "{n} filled",
+    sym_live_hint: "Urgent warning signs are checked automatically while you type. Press Ctrl+Enter to submit.",
+    pdf_done: "PDF report downloaded!", lang_switched: "Language updated", opt_updated: "Summary updated",
+    opt_skipped_toast: "Optional details skipped",
+    read_ai_btn: "Read AI report", speaking_label: "Speaking...", reading_ai_toast: "Reading AI report aloud",
+    no_tts: "Read aloud is not supported in this browser."
+  },
+  hi: {
+    take_photo: "फोटो लें", choose_photo: "गैलरी से चुनें", skip: "सीधे सामग्री पर जाएँ",
+    smaller: "छोटे अक्षर", bigger: "बड़े अक्षर", contrast: "ज़्यादा कंट्रास्ट",
+    clear_photo: "हटाएँ", copy_btn: "कॉपी करें", copied: "कॉपी हो गया!", copy_failed: "कॉपी नहीं हो सका",
+    tab_all: "सब कुछ", tab_uses: "उपयोग व सुरक्षा", tab_comp: "समान दवाएँ", tab_report: "रिपोर्ट व PDF",
+    comp_search_ph: "ब्रांड या निर्माता से खोजें...", hide_disc: "बंद दवाएँ छिपाएँ",
+    comp_no_filter_match: "आपकी खोज से कोई समान दवा नहीं मिली।",
+    badge_optional: "वैकल्पिक", badge_skipped: "छोड़ा गया", badge_filled: "{n} भरा गया",
+    sym_live_hint: "टाइप करते समय गंभीर लक्षण अपने-आप जाँचे जाते हैं। सबमिट करने के लिए Ctrl+Enter दबाएँ।",
+    pdf_done: "PDF रिपोर्ट डाउनलोड हो गई!", lang_switched: "भाषा बदल गई", opt_updated: "सारांश अपडेट हुआ",
+    opt_skipped_toast: "वैकल्पिक विवरण छोड़े गए",
+    read_ai_btn: "AI रिपोर्ट सुनें", speaking_label: "पढ़ा जा रहा है...", reading_ai_toast: "AI रिपोर्ट पढ़कर सुनाई जा रही है",
+    no_tts: "इस ब्राउज़र में पढ़कर सुनाने की सुविधा उपलब्ध नहीं है।"
+  },
+  mr: {
+    take_photo: "फोटो काढा", choose_photo: "गॅलरीतून निवडा", skip: "थेट मजकुराकडे जा",
+    smaller: "लहान अक्षरे", bigger: "मोठी अक्षरे", contrast: "जास्त कॉन्ट्रास्ट",
+    clear_photo: "काढा", copy_btn: "कॉपी करा", copied: "कॉपी झाले!", copy_failed: "कॉपी करता आले नाही",
+    tab_all: "सर्व", tab_uses: "वापर व सुरक्षा", tab_comp: "समान औषधे", tab_report: "अहवाल व PDF",
+    comp_search_ph: "ब्रँड किंवा उत्पादकाने शोधा...", hide_disc: "बंद औषधे लपवा",
+    comp_no_filter_match: "तुमच्या शोधाशी जुळणारे समान औषध नाही.",
+    badge_optional: "ऐच्छिक", badge_skipped: "वगळले", badge_filled: "{n} भरले",
+    sym_live_hint: "टाइप करताना गंभीर लक्षणे आपोआप तपासली जातात. सबमिट करण्यासाठी Ctrl+Enter दाबा.",
+    pdf_done: "PDF अहवाल डाउनलोड झाला!", lang_switched: "भाषा बदलली", opt_updated: "सारांश अद्यतनित झाला",
+    opt_skipped_toast: "ऐच्छिक माहिती वगळली",
+    read_ai_btn: "AI अहवाल ऐका", speaking_label: "वाचत आहे...", reading_ai_toast: "AI अहवाल वाचून दाखवला जात आहे",
+    no_tts: "या ब्राउझरमध्ये वाचून दाखवण्याची सुविधा उपलब्ध नाही."
+  }
+};
+
+// Everything is added with textContent, so text read from a photo can never run as HTML.
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined && text !== "") e.textContent = text; if (cls) e.className = cls; return e; }
+function reveal(node, i) { node.classList.add("reveal"); node.style.animationDelay = (i * 0.07) + "s"; return node; }
+function fact(k, v) { const d = el("div", "", "fact"); d.append(el("span", k, "k"), el("span", v, "v")); return d; }
+function checklist(items) { const u = el("ul"); items.forEach(i => u.append(el("li", i))); return u; }
+function safeStore(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage not available - fine */ } }
+function safeRead(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+
+/* ======================= pills ======================= */
+const COLOURS = [["#ff6b6b","#ffffff"],["#4d7cff","#ffffff"],["#2fbf71","#ffe066"],["#ff9f1c","#ffffff"],["#9b5de5","#ffffff"]];
+function pill(kind, x, y, rotate, i) {
+  const p = el("span", "", kind), c = COLOURS[i % COLOURS.length];
+  p.style.cssText = `left:${x}%;top:${y}%;--c1:${c[0]};--c2:${c[1]};--r:${rotate}deg;transform:rotate(${rotate}deg)`;
+  return p;
+}
+function fillHeader() {
+  for (let i = 0; i < 14; i++) {
+    const p = pill(i % 3 === 0 ? "tablet" : "capsule", (i * 7.3) % 96, (i * 29) % 80, (i * 47) % 180, i);
+    p.style.setProperty("--dx", ((i % 2 ? 1 : -1) * (20 + i * 3)) + "px"); p.style.setProperty("--dy", ((i % 3 - 1) * 26) + "px");
+    p.style.setProperty("--t", (5 + (i % 5) * 1.7) + "s"); $("floaters").append(p);
+  }
+}
+function fillIdle() {
+  [[12,14,30],[78,12,-20],[16,72,-35],[80,70,25],[46,6,10],[48,84,-10]].forEach((v, i) => {
+    const p = pill(i % 2 ? "tablet" : "capsule", v[0], v[1], v[2], i); p.style.animationDelay = (i * 0.35) + "s"; $("idle").append(p);
+  });
+}
+function orbit() {
+  const o = el("div", "", "orbit"), s = el("div", "", "spinner");
+  o.append(el("div", "", "ring"), el("div", "", "center"));
+  [["capsule", "p1", 20, 0], ["tablet", "p2", 0, 1], ["capsule", "p3", 70, 2]].forEach(a => { const p = pill(a[0], 0, 0, a[2], a[3]); p.className += " " + a[1]; p.style.left = p.style.top = "auto"; s.append(p); });
+  o.append(s); return o;
+}
+function pillRain() {                 // a short shower of pills when a result arrives
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = el("div", "", "rain");
+  for (let i = 0; i < 16; i++) {
+    const p = pill(i % 3 === 0 ? "tablet" : "capsule", (i * 6.4) % 98, 0, (i * 53) % 180, i);
+    p.style.top = "-30px"; p.style.setProperty("--t", (1.4 + (i % 5) * 0.25) + "s"); p.style.setProperty("--spin", (200 + i * 20) + "deg"); p.style.animationDelay = (i % 6) * 0.08 + "s"; box.append(p);
+  }
+  document.body.append(box); setTimeout(() => box.remove(), 3200);
+}
+
+/* ======================= texts and settings ======================= */
+async function loadLabels() {
+  L = await (await fetch("/api/labels/" + lang)).json();
+  Object.assign(L, EXTRA[lang]);
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(e => { if (L[e.dataset.i18n]) e.textContent = L[e.dataset.i18n]; });
+  document.querySelectorAll("[data-x]").forEach(e => { if (L[e.dataset.x]) e.textContent = L[e.dataset.x]; });
+  document.querySelectorAll("[data-x-aria]").forEach(e => { if (L[e.dataset.xAria]) e.setAttribute("aria-label", L[e.dataset.xAria]); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(e => e.placeholder = L[e.dataset.i18nPlaceholder] || "");
+  updateOptionalBadge();
+  if (current) {                       // change the language of the result WITHOUT scanning again
+    if (current.result.medicine) {
+      const res = await fetch("/api/info", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ medicine: current.result.medicine, confidence: current.result.confidence, lang }) });
+      current.result.info = await res.json();
+    }
+    current.result.lang = lang;
+    await refreshReport(false);
+  } else if (!$("result").firstChild || $("result").dataset.state === "empty") showEmpty();
+}
+function setLang(code) {
+  const changed = Boolean(L.app_subtitle && lang !== code);
+  lang = code; safeStore("mediscan_lang", code);
+  document.querySelectorAll("#langSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === code)));
+  return loadLabels().then(() => { if (changed) showToast(L.lang_switched); });
+}
+let textScale = 1;
+function setScale(s) { textScale = Math.min(1.5, Math.max(0.9, s)); document.documentElement.style.fontSize = (18 * textScale) + "px"; safeStore("mediscan_scale", String(textScale)); }
+function setContrast(on) { document.body.classList.toggle("hc", on); $("contrast").setAttribute("aria-pressed", String(on)); safeStore("mediscan_hc", on ? "1" : "0"); }
+
+/* ======================= result panel ======================= */
+function showEmpty() {
+  const box = $("result"); box.replaceChildren(); box.dataset.state = "empty";
+  const d = el("div", "", "empty"); d.append(orbit(), el("p", L.empty_result)); box.append(d);
+}
+function showWaiting() {
+  const box = $("result"); box.replaceChildren(); box.dataset.state = "wait";
+  const d = el("div", "", "wait"); d.append(orbit(), el("p", L.scanning)); box.append(d);
+}
+
+function infoBlock(r) {
+  const wrap = el("div"), info = r.info;
+  if (info && info.hidden) { wrap.append(el("div", L.info_hidden, "warn")); return wrap; }
+  if (!info || !info.available) { wrap.append(el("div", L.no_info, "warn")); return wrap; }
+  if (info.from_other_brand) wrap.append(el("div", L.info_other_brand + " " + info.other_brand_name, "warn"));
+  if (info.uses && info.uses.length) { const p = el("div", "", "panel"); p.append(el("h3", L.uses), checklist(info.uses)); wrap.append(p); }
+  if (info.side_effects && info.side_effects.length) {
+    const p = el("div", "", "panel side"), d = el("details");
+    d.append(el("summary", L.side_effects + " (" + info.side_effects.length + ")"), checklist(info.side_effects)); p.append(d); wrap.append(p);
+  }
+  if (info.precautions && info.precautions.length) {
+    const p = el("div", "", "panel side"), d = el("details");
+    d.open = true;
+    d.append(el("summary", L.precautions + " (" + info.precautions.length + ")"), checklist(info.precautions)); p.append(d); wrap.append(p);
+  }
+  wrap.append(el("div", info.reviewed ? L.reviewed : L.not_reviewed, info.reviewed ? "note" : "warn"));
+  wrap.append(el("div", L.source_label + ": " + info.source, "note"));
+  if (info.machine_translated) wrap.append(el("div", L.machine_translated, "note"));
+  if (info.translation_failed) wrap.append(el("div", L.translation_failed, "note"));
+  return wrap;
+}
+
+function sameCompBlock(sc) {
+  const p = el("div", "", "panel");
+  const matches = (sc && sc.matches) || [];
+  const total = (sc && sc.total_matches) || matches.length;
+  p.append(el("h3", L.same_comp_title + (total > 0 ? " (" + matches.length + "/" + total + ")" : "")));
+  p.append(el("div", L.same_comp_subtitle, "note"));
+  if (!matches.length) {
+    p.append(el("div", L.same_comp_none, "note"));
+    return p;
+  }
+
+  const tools = el("div", "", "comp-tools");
+  const search = el("input");
+  search.type = "search";
+  search.value = compQuery;
+  search.placeholder = L.comp_search_ph || "Filter...";
+  const discLabel = el("label");
+  const discCheck = el("input");
+  discCheck.type = "checkbox";
+  discCheck.checked = hideDiscontinued;
+  discLabel.append(discCheck, document.createTextNode(L.hide_disc || "Hide discontinued"));
+  tools.append(search, discLabel);
+  p.append(tools);
+
+  const wrap = el("div", "", "comp-table-wrap"), tbl = el("table", "", "comp-table");
+  const thead = el("thead"), hr = el("tr");
+  [L.medicine_name, L.composition, L.form, L.manufacturer].forEach(h => hr.append(el("th", h)));
+  thead.append(hr); tbl.append(thead);
+  const tbody = el("tbody");
+  tbl.append(tbody); wrap.append(tbl); p.append(wrap);
+  const emptyNote = el("div", L.comp_no_filter_match || "No matches.", "comp-empty-filter");
+  emptyNote.style.display = "none";
+  p.append(emptyNote);
+
+  function fillRows() {
+    tbody.replaceChildren();
+    const q = compQuery.trim().toLowerCase();
+    const filtered = matches.filter(m => {
+      if (hideDiscontinued && m.is_discontinued) return false;
+      if (!q) return true;
+      return (m.brand || "").toLowerCase().includes(q) || (m.manufacturer || "").toLowerCase().includes(q);
+    });
+    emptyNote.style.display = filtered.length ? "none" : "block";
+    tbl.style.display = filtered.length ? "" : "none";
+    filtered.forEach(m => {
+      const tr = el("tr"), nameTd = el("td", m.brand);
+      if (m.is_discontinued) nameTd.append(el("span", L.same_comp_discontinued, "disc-tag"));
+      tr.append(nameTd, el("td", m.composition), el("td", m.dosage_form), el("td", m.manufacturer));
+      tbody.append(tr);
+    });
+  }
+
+  search.addEventListener("input", () => { compQuery = search.value; fillRows(); });
+  discCheck.addEventListener("change", () => { hideDiscontinued = discCheck.checked; fillRows(); });
+  fillRows();
+  p.append(el("div", L.same_comp_note, "note"));
+  return p;
+}
+
+async function refreshReport(useLlm) {
+  if (!current || !current.result) return;
+  const r = current.result;
+  const opt = getOptionalValues();
+  if (useLlm) { current.llmLoading = true; render(); }
+  try {
+    const res = await fetch("/api/report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        medicine: r.medicine || {},
+        confidence: r.confidence || "low",
+        confirmed: Boolean(current.confirmed),
+        not_in_list: Boolean(r.not_in_list),
+        expiry: r.expiry || { status: "unknown", date: "", note: "" },
+        lang,
+        optional: opt,
+        use_llm: Boolean(useLlm)
+      })
+    });
+    const rep = await res.json();
+    current.report = rep;
+    if (rep.same_composition) r.same_composition = rep.same_composition;
+    if (rep.info && (r.confidence === "high" || (r.confidence === "medium" && current.confirmed))) r.info = rep.info;
+    showUrgentBanner(rep.urgent);
+    if (useLlm && rep.llm_report) current.llmReport = rep.llm_report;
+  } catch (e) {
+    if (useLlm) current.llmReport = { used_llm: false, error: true, blocked: false, message: L.llm_unavailable, text: "" };
+  } finally {
+    current.llmLoading = false;
+    render();
+  }
+}
+
+async function downloadPdf() {
+  if (!current || !current.result) return;
+  const r = current.result, btn = $("pdfBtn");
+  if (btn) { btn.disabled = true; btn.textContent = L.pdf_generating; }
+  try {
+    const res = await fetch("/api/pdf", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lang,
+        medicine: r.medicine || {},
+        confidence: r.confidence || "low",
+        confirmed: Boolean(current.confirmed),
+        how: r.how,
+        not_in_list: Boolean(r.not_in_list),
+        expiry: r.expiry || { status: "unknown", date: "", note: "" },
+        info: r.info || {},
+        same_composition: r.same_composition || {},
+        optional: getOptionalValues(),
+        llm_report: current.llmReport || null
+      })
+    });
+    if (!res.ok) throw new Error(L.pdf_error);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "mediscan_report_" + lang + ".pdf";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast(L.pdf_done);
+  } catch (e) {
+    $("status").textContent = e.message || L.pdf_error;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "\u2B07 " + L.pdf_download_btn; }
+  }
+}
+
+function cleanForSpeech(text) {
+  return String(text || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*•]\s+/gm, "")
+    .replace(/\n{2,}/g, ". ")
+    .replace(/\n/g, ". ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function makeEq() {
+  const eq = el("span", "", "eq");
+  eq.append(el("i"), el("i"), el("i"));
+  return eq;
+}
+
+function setSpeakingUI(active) {
+  isSpeaking = Boolean(active);
+  const rb = $("readBtn");
+  if (rb) {
+    rb.replaceChildren();
+    rb.classList.toggle("speaking", isSpeaking);
+    if (isSpeaking) rb.append(makeEq(), document.createTextNode(L.speaking_label || "Speaking..."));
+    else rb.textContent = "\uD83D\uDD0A " + L.read_aloud;
+  }
+  const ab = $("readAiBtn");
+  if (ab) {
+    ab.replaceChildren();
+    ab.classList.toggle("speaking", isSpeaking);
+    if (isSpeaking) ab.append(makeEq(), document.createTextNode(L.speaking_label || "Speaking..."));
+    else ab.textContent = "\uD83D\uDD0A " + (L.read_ai_btn || "Read AI report");
+  }
+}
+
+function stopSpeech() {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  setSpeakingUI(false);
+}
+
+function speakTextContent(text, toastMsg) {
+  if (!window.speechSynthesis) { showToast(L.no_tts || "Read aloud unavailable"); return; }
+  speechSynthesis.cancel();
+  const cleaned = cleanForSpeech(text);
+  if (!cleaned) return;
+  const u = new SpeechSynthesisUtterance(cleaned);
+  const targetLang = speechLang[lang] || "en-IN";
+  u.lang = targetLang;
+  const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+  const match = voices.find(v => (v.lang || "").toLowerCase() === targetLang.toLowerCase())
+    || voices.find(v => (v.lang || "").toLowerCase().startsWith(lang));
+  if (match) u.voice = match;
+  u.onstart = () => setSpeakingUI(true);
+  u.onend = () => setSpeakingUI(false);
+  u.onerror = () => setSpeakingUI(false);
+  setSpeakingUI(true);
+  if (toastMsg) showToast(toastMsg);
+  speechSynthesis.speak(u);
+}
+
+function speakText(r) {
+  const parts = [];
+  if (current && current.report && current.report.urgent && current.report.urgent.is_urgent) {
+    parts.push(L.urgent_warning_title + ": " + (current.report.urgent.message || L.urgent_warning_message));
+  }
+  // Prefer the LLM-generated text when available and allowed by the safety filter
+  const lr = current && current.llmReport;
+  if (lr && lr.used_llm && lr.text) {
+    parts.push(cleanForSpeech(lr.text));
+    parts.push(L.dose_title + ": " + L.dose_text, L.always_consult);
+    return parts.join(". ");
+  }
+  if (r.scan_type === "handwritten_prescription") {
+    parts.push(L.handwritten_rx_title, r.message || L.handwritten_rx_msg, L.always_consult);
+    return parts.join(". ");
+  }
+  if (r.scan_type === "printed_prescription") {
+    const meds = r.prescription_medicines || [];
+    if (!meds.length) {
+      parts.push(r.message || L.printed_rx_empty, L.always_consult);
+      return parts.join(". ");
+    }
+    parts.push(L.printed_rx_title + ": " + meds.map(x => x.medicine.brand).join(", "));
+    parts.push(L.dose_title + ": " + L.dose_text, L.always_consult);
+    return parts.join(". ");
+  }
+  parts.push(r.medicine ? L.medicine_name + ": " + r.medicine.brand : L.not_identified);
+  if (r.medicine && r.medicine.composition) parts.push(L.composition + ": " + r.medicine.composition);
+  parts.push(L.expiry + ": " + L["exp_" + r.expiry.status] + (r.expiry.date ? " " + r.expiry.date : ""));
+  if (r.info && r.info.available && (!r.needs_confirmation || current.confirmed)) {
+    if (r.info.uses && r.info.uses.length) parts.push(L.uses + ": " + r.info.uses.join(", "));
+    if (r.info.side_effects && r.info.side_effects.length) parts.push(L.side_effects + ": " + r.info.side_effects.join(", "));
+    if (r.info.precautions && r.info.precautions.length) parts.push(L.precautions + ": " + r.info.precautions.join(", "));
+  }
+  parts.push(L.dose_title + ": " + L.dose_text, L.always_consult);
+  return parts.join(". ");
+}
+
+function guessChips(guesses) {
+  const box = el("div", "", "guess-list");
+  guesses.forEach(g => { const c = el("span", "", "guess"); c.append(document.createTextNode(g.name + " "), el("b", g.percent + "%")); box.append(c); });
+  return box;
+}
+
+function expiryBanner(e) {
+  const b = el("div", "", "banner " + e.status), icon = { valid: "\u2713", expiring_soon: "!", expired: "\u2715", unknown: "?" }[e.status] || "?";
+  const text = el("div"); text.append(el("div", L.expiry, "t"), el("div", L["exp_" + e.status], "s"));
+  if (e.date) text.append(el("div", e.date, "d"));
+  b.append(el("span", icon, "big"), text); return b;
+}
+
+function render() {
+  const r = current.result, box = $("result"); box.replaceChildren(); box.dataset.state = "result"; let n = 0;
+  const add = node => box.append(reveal(node, n++));
+
+  if (r.scan_type === "handwritten_prescription") {
+    add(el("h3", L.handwritten_rx_title || "Handwritten prescription detected"));
+    add(el("div", r.message || L.handwritten_rx_msg, "warn"));
+    add(el("p", L.always_consult, "note"));
+    if (r.ocr_lines && r.ocr_lines.length) {
+      const d = el("details"); d.append(el("summary", L.detected_text), el("div", r.ocr_lines.join(" · "), "note")); add(d);
+    }
+    return;
+  }
+
+  if (r.scan_type === "printed_prescription") {
+    const meds = r.prescription_medicines || [];
+    add(el("h3", L.printed_rx_title || "Printed prescription medicines"));
+    add(el("div", r.message || (meds.length ? L.printed_rx_msg : L.printed_rx_empty), meds.length ? "note" : "warn"));
+    if (meds.length) {
+      add(el("p", (L.printed_rx_count || "Matched medicines") + ": " + meds.length, "chip"));
+      meds.forEach(item => {
+        const m = item.medicine || {};
+        const card = el("div", "", "panel");
+        const head = el("div", "", "med-head"), icon = el("div", "", "med-icon"), txt = el("div");
+        const cap = pill("capsule", 0, 0, 0, 1); cap.style.cssText = "--c1:#4d7cff;--c2:#fff"; icon.append(cap);
+        txt.append(el("h2", m.brand || "-"));
+        txt.append(el("span", L["conf_" + item.confidence] || item.confidence, "chip"));
+        head.append(icon, txt); card.append(head);
+
+        const facts = el("div", "", "facts");
+        if (m.composition) facts.append(fact(L.composition, m.composition));
+        if (m.manufacturer) facts.append(fact(L.manufacturer, m.manufacturer));
+        if (m.dosage_form) facts.append(fact(L.form, m.dosage_form));
+        if (facts.children.length) card.append(facts);
+
+        if (item.info && item.info.available) {
+          const det = el("details");
+          det.append(el("summary", L.uses), infoBlock({ info: item.info, medicine: m }));
+          card.append(det);
+        }
+        add(card);
+      });
+    }
+    add(el("div", L.dose_title + ": " + L.dose_text, "warn"));
+    add(el("p", L.always_consult, "note"));
+    if (r.ocr_lines && r.ocr_lines.length) {
+      const d = el("details"); d.append(el("summary", L.detected_text), el("div", r.ocr_lines.join(" · "), "note")); add(d);
+    }
+    return;
+  }
+
+  if (!r.found) {
+    add(el("h3", L.not_identified));
+    if (r.guesses.length) { add(el("h3", L.top_guesses)); add(guessChips(r.guesses)); }
+  } else {
+    const m = r.medicine, head = el("div", "", "med-head"), icon = el("div", "", "med-icon"), txt = el("div");
+    const cap = pill("capsule", 0, 0, 0, 1); cap.style.cssText = "--c1:#4d7cff;--c2:#fff"; icon.append(cap);
+    txt.append(el("h2", m.brand)); if (r.how) txt.append(el("span", L["how_" + r.how], "chip"));
+    head.append(icon, txt); add(head);
+
+    const facts = el("div", "", "facts");
+    if (!r.not_in_list) {
+      const compFact = fact(L.composition, m.composition || "-");
+      if (m.composition) {
+        const cb = el("button", L.copy_btn || "Copy", "ghost mini-copy");
+        cb.type = "button";
+        cb.onclick = () => copyText(m.brand + " — " + m.composition, L.copied);
+        compFact.append(cb);
+      }
+      facts.append(compFact);
+    }
+    if (m.manufacturer) facts.append(fact(L.manufacturer, m.manufacturer));
+    if (m.dosage_form) facts.append(fact(L.form, m.dosage_form));
+    if (facts.children.length) add(facts);
+
+    const meter = el("div", "", "meter"), bars = el("span", "", "bars " + r.confidence);
+    bars.append(el("i"), el("i"), el("i"));
+    meter.append(el("b", L.confidence + ":"), bars, el("span", L["conf_" + r.confidence], "conf-" + r.confidence)); add(meter);
+    if (r.confidence !== "high") add(el("div", L.confirm_msg, "warn"));
+  }
+
+  add(expiryBanner(r.expiry));
+  if (r.expiry.note) add(el("div", r.expiry.note, "note"));
+
+  const rep = current.report;
+  const eligible = r.found && !r.not_in_list && (r.confidence === "high" || (r.confidence === "medium" && current.confirmed));
+
+  // Interactive section filter tabs (only when medicine is eligible for full details)
+  if (eligible) {
+    const tabs = el("div", "", "result-tabs");
+    tabs.setAttribute("role", "tablist");
+    [["all", L.tab_all], ["uses", L.tab_uses], ["comp", L.tab_comp], ["report", L.tab_report]].forEach(([id, label]) => {
+      const tb = el("button", label, activeTab === id ? "active" : "");
+      tb.type = "button";
+      tb.setAttribute("role", "tab");
+      tb.setAttribute("aria-selected", String(activeTab === id));
+      tb.onclick = () => { activeTab = id; render(); };
+      tabs.append(tb);
+    });
+    add(tabs);
+  }
+
+  const showUses = activeTab === "all" || activeTab === "uses" || !eligible;
+  const showComp = activeTab === "all" || activeTab === "comp";
+  const showReport = activeTab === "all" || activeTab === "report" || !eligible;
+
+  if (r.found) {                        // details: at medium confidence only after the person confirms
+    const holder = el("div");
+    if (r.not_in_list) holder.append(el("div", L.not_in_csv, "warn"));
+    else if (r.needs_confirmation && !current.confirmed) {
+      const b = el("button", L.confirm_button); b.type = "button";
+      b.onclick = () => { current.confirmed = true; refreshReport(false); };
+      holder.append(b);
+    } else {
+      if (showUses) holder.append(infoBlock(r));
+      if (showComp) holder.append(sameCompBlock(r.same_composition));
+    }
+    if (holder.children.length) add(holder);
+    if (r.guesses.length && showUses) { const d = el("details"); d.append(el("summary", L.other_matches), guessChips(r.guesses)); add(d); }
+  }
+
+  // Optional sections (doctor summary, Listed/Not listed check, exact dose reminder)
+  if (showReport && rep && rep.doctor_summary && rep.doctor_summary.provided) {
+    const dp = el("div", "", "panel"), head = el("div", "", "panel-head"), facts = el("div", "", "facts");
+    head.append(el("h3", L.doctor_summary_title));
+    const cb = el("button", L.copy_btn || "Copy", "ghost mini-copy");
+    cb.type = "button";
+    cb.onclick = () => copyText(rep.doctor_summary.text, L.copied);
+    head.append(cb);
+    dp.append(head);
+    rep.doctor_summary.items.forEach(it => facts.append(fact(it.label, it.value)));
+    dp.append(facts); add(dp);
+  }
+  if (showReport && eligible && rep && rep.use_check && rep.use_check.checked) {
+    const up = el("div", "", "panel");
+    up.append(el("h3", L.use_check_title));
+    const isListed = rep.use_check.status === "Listed";
+    up.append(el("span", rep.use_check.status_label || rep.use_check.status, "status-badge " + (isListed ? "listed" : "not-listed")));
+    up.append(el("div", rep.use_check.note || L.check_disclaimer, "note"));
+    add(up);
+  }
+  const exactRem = rep ? rep.dose_reminder_exact : "";
+  if (showReport && exactRem && exactRem.trim()) {
+    const rp = el("div", "", "panel");
+    rp.append(el("h3", L.reminder_title), el("pre", exactRem, "exact-reminder"), el("div", L.reminder_note, "note"));
+    add(rp);
+  }
+
+  // Grounded LLM report (only for high-confidence or user-confirmed medicines)
+  if (showReport && eligible) {
+    const lp = el("div", "", "panel llm-card");
+    const lh = el("h3", L.llm_report_title);
+    lh.append(el("span", "AI", "llm-badge"));
+    lp.append(lh);
+    const disc = el("div", "", "disclosure");
+    disc.append(el("b", L.llm_disclosure_title + ": "), document.createTextNode(L.llm_disclosure_text));
+    lp.append(disc);
+    const lr = current.llmReport;
+    const btnRow = el("div", "", "llm-btn-row");
+    const lbtn = el("button", current.llmLoading ? L.llm_loading : L.llm_generate_btn, "ghost");
+    lbtn.type = "button"; lbtn.disabled = Boolean(current.llmLoading);
+    lbtn.onclick = () => refreshReport(true);
+    btnRow.append(lbtn);
+    if (lr && lr.used_llm && lr.text) {
+      const readAi = el("button", "\uD83D\uDD0A " + (L.read_ai_btn || "Read AI report"), "read-ai-btn");
+      readAi.id = "readAiBtn"; readAi.type = "button";
+      readAi.onclick = () => speakTextContent(speakText(r), L.reading_ai_toast);
+      btnRow.append(readAi);
+    }
+    lp.append(btnRow);
+    if (lr) {
+      if (lr.used_llm && lr.text) lp.append(el("div", lr.text, "llm-output"));
+      else if (lr.blocked) lp.append(el("div", L.llm_blocked, "warn"));
+      else if (lr.error) {
+        lp.append(el("div", L.llm_unavailable, "warn"));
+        if (lr.fallback_text) lp.append(el("div", lr.fallback_text, "llm-output"));
+      }
+    }
+    add(lp);
+  } else if (r.found && showReport && !eligible) {
+    add(el("div", L.llm_needs_confirm, "note"));
+  }
+
+  const dose = el("div", "", "panel locked");           // never a number - only this sentence
+  dose.append(el("h3", "\uD83D\uDD12 " + L.dose_title), el("div", L.dose_text)); add(dose);
+  const safety = el("div", "", "danger"); safety.append(el("span", "\u26A0"), el("span", L.always_consult)); add(safety);
+
+  const actions = el("div", "", "actions");
+  const read = el("button", "\uD83D\uDD0A " + L.read_aloud); read.id = "readBtn"; read.type = "button";
+  read.onclick = () => speakTextContent(speakText(r), (current.llmReport && current.llmReport.used_llm && current.llmReport.text) ? L.reading_ai_toast : "");
+  const stop = el("button", "\u25A0 " + L.stop_audio, "ghost"); stop.type = "button"; stop.onclick = stopSpeech;
+  const pdfBtn = el("button", "\u2B07 " + L.pdf_download_btn, "wide"); pdfBtn.id = "pdfBtn"; pdfBtn.type = "button"; pdfBtn.onclick = downloadPdf;
+  const again = el("button", "\u21BA " + L.scan_again, "ghost wide"); again.type = "button"; again.onclick = () => { stopSpeech(); resetScanner(); };
+  actions.append(read, stop, pdfBtn, again); add(actions);
+  if (isSpeaking) setSpeakingUI(true);
+  if (r.ocr_lines.length) { const d = el("details"); d.append(el("summary", L.detected_text), el("div", r.ocr_lines.join(" | "), "note")); box.append(d); }
+}
+
+/* ======================= scanning ======================= */
+function startProgress() {
+  const items = [...document.querySelectorAll("#steps li")]; $("steps").classList.add("show");
+  items.forEach(li => li.className = ""); let i = 0; items[0].className = "active";
+  timer = setInterval(() => { if (i < items.length - 1) { items[i].className = "done"; i++; items[i].className = "active"; } }, 2500);
+}
+function finishProgress() { clearInterval(timer); document.querySelectorAll("#steps li").forEach(li => li.className = "done"); }
+
+async function scan() {
+  if (!selectedFile) return;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const form = new FormData(); form.append("image", selectedFile); form.append("lang", lang);
+  $("scanBtn").disabled = true; $("scanBtn").classList.remove("ready"); $("status").textContent = ""; current = null;
+  $("viewport").classList.add("scanning"); startProgress(); showWaiting();
+  try {
+    const res = await fetch("/api/scan", { method: "POST", body: form });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    finishProgress(); activeTab = "all"; compQuery = "";
+    current = { result: data, confirmed: false, report: null, llmReport: null, llmLoading: false };
+    await refreshReport(false);
+    if (data.found && data.confidence !== "low") pillRain();
+    if (window.innerWidth <= 920) $("resultTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    clearInterval(timer); $("steps").classList.remove("show"); $("status").textContent = e.message || L.error; showEmpty();
+  } finally { $("viewport").classList.remove("scanning"); $("scanBtn").disabled = false; }
+}
+
+function chooseFile(file) {
+  if (!file) return;
+  selectedFile = file; $("preview").src = URL.createObjectURL(file); $("viewport").classList.add("has-photo");
+  const kb = Math.max(1, Math.round(file.size / 1024));
+  $("fileMeta").textContent = file.name + " (" + kb + " KB)";
+  $("fileChip").classList.add("show");
+  $("scanBtn").disabled = false; $("scanBtn").classList.add("ready"); $("steps").classList.remove("show"); $("status").textContent = ""; current = null; showEmpty();
+}
+function resetScanner() {
+  selectedFile = null; current = null; activeTab = "all"; compQuery = "";
+  $("viewport").classList.remove("has-photo", "dragover"); $("preview").removeAttribute("src");
+  $("fileChip").classList.remove("show"); $("fileMeta").textContent = "";
+  $("photoGallery").value = ""; $("photoCamera").value = ""; $("scanBtn").disabled = true; $("scanBtn").classList.remove("ready");
+  $("steps").classList.remove("show"); showEmpty(); $("scannerTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ======================= wiring ======================= */
+$("photoGallery").addEventListener("change", e => chooseFile(e.target.files[0]));
+$("photoCamera").addEventListener("change", e => chooseFile(e.target.files[0]));
+$("cameraBtn").addEventListener("click", () => $("photoCamera").click());
+$("galleryBtn").addEventListener("click", () => $("photoGallery").click());
+$("clearFileBtn").addEventListener("click", resetScanner);
+$("viewport").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("photoGallery").click(); } });
+$("viewport").addEventListener("dragover", e => { e.preventDefault(); $("viewport").classList.add("dragover"); });
+$("viewport").addEventListener("dragleave", () => $("viewport").classList.remove("dragover"));
+$("viewport").addEventListener("drop", e => { e.preventDefault(); $("viewport").classList.remove("dragover"); if (e.dataTransfer.files[0]) chooseFile(e.dataTransfer.files[0]); });
+$("scanBtn").addEventListener("click", scan);
+document.querySelectorAll("#langSeg button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+$("bigger").addEventListener("click", () => setScale(textScale + 0.1));
+$("smaller").addEventListener("click", () => setScale(textScale - 0.1));
+$("contrast").addEventListener("click", () => setContrast(!document.body.classList.contains("hc")));
+
+["optProblem", "optDuration", "optAge", "optAllergies", "optOtherMeds", "optReminder"].forEach(id => {
+  $(id).addEventListener("input", () => {
+    optionalSkipped = false;
+    updateOptionalBadge();
+    if (id === "optProblem" || id === "optAllergies") {
+      scheduleUrgentCheck(($("optProblem").value || "") + " " + ($("optAllergies").value || ""));
+    }
+  });
+});
+
+$("applyOptBtn").addEventListener("click", async () => {
+  optionalSkipped = false;
+  $("optStatus").textContent = "";
+  updateOptionalBadge();
+  if (current) { await refreshReport(false); showToast(L.opt_updated); }
+  else {
+    const res = await fetch("/api/symptoms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: getOptionalValues().problem + " " + getOptionalValues().allergies, lang }) });
+    const data = await res.json();
+    showUrgentBanner(data.urgent, true);
+    showToast(L.opt_updated);
+  }
+});
+$("skipOptBtn").addEventListener("click", async () => {
+  optionalSkipped = true;
+  ["optProblem", "optDuration", "optAge", "optAllergies", "optOtherMeds", "optReminder"].forEach(id => { $(id).value = ""; });
+  $("optionalBox").open = false;
+  $("optStatus").textContent = L.opt_skipped_badge || "Skipped";
+  updateOptionalBadge();
+  showUrgentBanner(null);
+  showToast(L.opt_skipped_toast);
+  if (current) await refreshReport(false);
+});
+$("symptoms").addEventListener("input", () => scheduleUrgentCheck($("symptoms").value));
+$("symptoms").addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") $("symBtn").click(); });
+$("symBtn").addEventListener("click", async () => {
+  const res = await fetch("/api/symptoms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: $("symptoms").value, lang }) });
+  const data = await res.json(), a = $("symptomAnswer");
+  a.replaceChildren();
+  a.append(el("div", data.message));
+  if (data.checklist && data.checklist.length) {
+    const box = el("div", "", "sym-checklist");
+    box.append(el("h4", data.checklist_title || L.pharmacist_checklist_title || "Questions to ask your doctor or pharmacist"));
+    box.append(checklist(data.checklist));
+    a.append(box);
+  }
+  a.style.display = "flex";
+  showUrgentBanner(data.urgent, true);
+});
+
+fillHeader(); fillIdle();
+if (safeRead("mediscan_scale")) setScale(parseFloat(safeRead("mediscan_scale")) || 1);
+if (safeRead("mediscan_hc") === "1") setContrast(true);
+setLang(["en", "hi", "mr"].includes(safeRead("mediscan_lang")) ? safeRead("mediscan_lang") : "en");
+</script>
+</body>
+</html>
